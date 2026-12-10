@@ -16,7 +16,7 @@ public final class BrowserRemoteEnvironment: RemoteEnvironment {
   /// session after a reload, and watches for invites that iOS Safari delivers to an already open
   /// tab as a same-document hash change.
   public static func start(onInviteNavigation: @escaping () -> Void) {
-    if let value = inviteValue() {
+    if let value = BrowserPage.hashQuery(name: "invite") {
       BrowserPage.replacePageURL("/remote")
       inbox.pendingInvite = RemoteSession.invite(value)
     }
@@ -24,15 +24,10 @@ public final class BrowserRemoteEnvironment: RemoteEnvironment {
     BrowserPage.setSessionValue(presenterKey, nil)
     if let stored, BrowserPage.wasReloaded { inbox.restoredPresenter = RemoteSession.stored(stored) }
     hashSubscription = BrowserPage.observe(.hashChange) {
-      guard let value = inviteValue() else { return }
+      guard let value = BrowserPage.hashQuery(name: "invite") else { return }
       onInviteNavigation()
       if let invite = RemoteSession.invite(value) { inbox.deliver(invite) }
     }
-  }
-
-  private static func inviteValue() -> String? {
-    BrowserPage.hashQuery(route: "#", name: "invite")
-      ?? BrowserPage.hashQuery(route: "#/remote", name: "invite")
   }
 
   public var now: Double { BrowserPage.now }

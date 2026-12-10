@@ -78,7 +78,7 @@ flowchart LR
   invite out of the URL and restore a reloaded Presenter.
 - `AppRoutes.swift`: typed browser-history routes `/`, `/play/:deck?count&timer&zero`,
   `/remote`, `/stamps`, and `/records`. The Worker serves the app on direct navigation.
-  QR credentials stay in the fragment (`/remote#?invite=…`), and startup accepts old hash bookmarks.
+  QR credentials stay in the fragment (`/remote#?invite=…`).
 - `AppShell.swift`: header (home-screen-only リモコン button / 「リモコン ✓」 indicator) and the
   pairing panel overlay.
 - One file per screen: `HomePage`, `PlayPage` (ready → playing → finished), `StampsPage`,

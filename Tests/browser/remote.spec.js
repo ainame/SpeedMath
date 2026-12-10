@@ -179,9 +179,7 @@ test("decode the displayed QR, strip invite, reload the Presenter mid-game, and 
   const remote = await context.newPage();
   try {
     await presenter(page);
-    const invite = new URL(await decodeQR(page));
-    // An existing QR URL is still accepted and has its credential removed.
-    await remote.goto(invite.origin + "/#/remote" + invite.hash.slice(1));
+    await remote.goto(await decodeQR(page));
     await expectPaired(page, remote);
     await expect(remote).toHaveURL(/\/remote$/);
     await shortGame(page, remote);
@@ -364,10 +362,10 @@ test("solo play tolerates blocked storage and clears records on the next day", a
   } finally { await context.close(); }
 });
 
-test("legacy play bookmark, browser history, and static license page", async ({ page }) => {
-  await page.goto("/#/play/sub?count=3&timer=0");
+test("browser history and static license page", async ({ page }) => {
+  await page.goto("/play/sub?count=3&timer=false");
   await expect(page.getByRole("button", { name: "はじめる" })).toBeVisible();
-  await expect(page).toHaveURL(/\/play\/sub\?count=3&timer=0$/);
+  await expect(page).toHaveURL(/\/play\/sub\?count=3&timer=false$/);
   await page.getByRole("link", { name: "カードを えらびなおす" }).click();
   await expect(page.getByRole("link", { name: "スタート！" })).toBeVisible();
   await page.goBack();

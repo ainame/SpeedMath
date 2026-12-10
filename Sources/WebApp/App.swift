@@ -12,7 +12,6 @@ struct App {
     BrowserRemoteEnvironment.start {
       Router.shared.replace(AppRoute.remote)
     }
-    BrowserPage.migrateLegacyHashRoute()
     let app = Application(AppRoot())
     app.mount(in: .body)
   }
@@ -34,7 +33,7 @@ struct AppRoot {
         case .play(let deck):
           if let deck = Deck(rawValue: deck) {
             QueryReader(PlayQuery.self) { query in
-              PlayPage(deck: deck, count: query.count, showTimer: query.timer.value, includeZero: query.zero.value)
+              PlayPage(deck: deck, count: query.count, showTimer: query.timer, includeZero: query.zero)
             }
           } else {
             NotFoundPage()

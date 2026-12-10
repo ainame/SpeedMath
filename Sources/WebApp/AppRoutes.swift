@@ -14,32 +14,12 @@ enum AppRoute {
 @QueryParams
 struct PlayQuery {
   var count: Int = 0
-  var timer = PlayQueryFlag(true)
-  var zero = PlayQueryFlag(false)
-}
-
-/// Retains the old router's numeric spellings for flags in saved play URLs.
-struct PlayQueryFlag: RouteParameter {
-  let value: Bool
-
-  init(_ value: Bool) {
-    self.value = value
-  }
-
-  init?(routeParameter text: UTF8Span) {
-    switch String(copying: text) {
-    case "true", "1": value = true
-    case "false", "0": value = false
-    default: return nil
-    }
-  }
-
-  var routeParameter: String { value ? "true" : "false" }
+  var timer: Bool = true
+  var zero: Bool = false
 }
 
 extension PlaySettings {
   var playTarget: some NavigationTarget {
-    AppRoute.play(deck: deck.rawValue).query(
-      PlayQuery(count: count, timer: PlayQueryFlag(showTimer), zero: PlayQueryFlag(includeZero)))
+    AppRoute.play(deck: deck.rawValue).query(PlayQuery(count: count, timer: showTimer, zero: includeZero))
   }
 }

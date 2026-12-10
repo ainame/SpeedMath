@@ -11,7 +11,6 @@ import JavaScriptKit
 @JSClass struct Location {
   @JSGetter var hash: String
   @JSGetter var origin: String
-  @JSGetter var pathname: String
   @JSGetter(jsName: "protocol") var scheme: String
 }
 
