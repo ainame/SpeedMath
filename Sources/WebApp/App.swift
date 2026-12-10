@@ -9,9 +9,7 @@ struct App {
   static func main() {
     BrowserPage.installAppGuards()
     // Before the router reads the URL: take a QR invite out of it and restore a reloaded Presenter.
-    BrowserRemoteEnvironment.start {
-      Router.shared.replace(AppRoute.remote)
-    }
+    BrowserRemoteEnvironment.start()
     let app = Application(AppRoot())
     app.mount(in: .body)
   }
@@ -19,6 +17,8 @@ struct App {
 
 @View
 struct AppRoot {
+  @Environment(#Key(\.router)) var router
+  @State var inviteSubscription: BrowserPage.Subscription?
   @State var settings = PlaySettings()
   @State var stampBook = StampBook()
   @State var records = TodayRecords()
@@ -50,6 +50,16 @@ struct AppRoot {
     .environment(stampBook)
     .environment(records)
     .environment(hub)
-    .onAppear { hub.start(settings: settings) }
+    .onAppear {
+      let router = self.router
+      inviteSubscription = BrowserRemoteEnvironment.observeInvites {
+        router.replace(AppRoute.remote)
+      }
+      hub.start(settings: settings)
+    }
+    .onDisappear {
+      inviteSubscription?.cancel()
+      inviteSubscription = nil
+    }
   }
 }

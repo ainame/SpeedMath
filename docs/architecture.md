@@ -75,7 +75,8 @@ flowchart LR
 
 - `App.swift`: `AppRoot` owns app-wide state above the router: `PlaySettings`, `StampBook`,
   `TodayRecords` and `RemoteHub`. `BrowserRemoteEnvironment.start()` runs before the first render to take a QR
-  invite out of the URL and restore a reloaded Presenter.
+  invite out of the URL and restore a reloaded Presenter. When mounted, `AppRoot` listens for
+  same-document invites and navigates with the router from its environment.
 - `AppRoutes.swift`: typed browser-history routes `/`, `/play/:deck?count&timer&zero`,
   `/remote`, `/stamps`, and `/records`. The Worker serves the app on direct navigation.
   QR credentials stay in the fragment (`/remote#?invite=…`).
