@@ -15,21 +15,24 @@ public final class BrowserRemoteEnvironment: RemoteEnvironment {
   /// Runs once before the app renders: takes a QR invite out of the URL, restores the Presenter's
   /// session after a reload, and watches for invites that iOS Safari delivers to an already open
   /// tab as a same-document hash change.
-  public static func start() {
-    inbox.pendingInvite = takeInvite()
+  public static func start(onInviteNavigation: @escaping () -> Void) {
+    if let value = inviteValue() {
+      BrowserPage.replacePageURL("/remote")
+      inbox.pendingInvite = RemoteSession.invite(value)
+    }
     let stored = BrowserPage.sessionValue(presenterKey)
     BrowserPage.setSessionValue(presenterKey, nil)
     if let stored, BrowserPage.wasReloaded { inbox.restoredPresenter = RemoteSession.stored(stored) }
     hashSubscription = BrowserPage.observe(.hashChange) {
-      if let invite = takeInvite() { inbox.deliver(invite) }
+      guard let value = inviteValue() else { return }
+      onInviteNavigation()
+      if let invite = RemoteSession.invite(value) { inbox.deliver(invite) }
     }
   }
 
-  /// Reads `#/remote?invite=<id>.<generation>.<key>` and removes it from history.
-  private static func takeInvite() -> RemoteSession? {
-    guard let value = BrowserPage.hashQuery(route: "#/remote", name: "invite") else { return nil }
-    BrowserPage.replaceHash("#/remote")
-    return RemoteSession.invite(value)
+  private static func inviteValue() -> String? {
+    BrowserPage.hashQuery(route: "#", name: "invite")
+      ?? BrowserPage.hashQuery(route: "#/remote", name: "invite")
   }
 
   public var now: Double { BrowserPage.now }
@@ -75,7 +78,7 @@ public final class BrowserRemoteEnvironment: RemoteEnvironment {
   public func randomID() -> String { BrowserPage.randomHex(bytes: 16) }
 
   public func inviteQRCode(_ invite: String) -> String? {
-    BrowserPage.qrCode(BrowserPage.url(withHash: "/remote?invite=" + invite))
+    BrowserPage.qrCode(BrowserPage.url(path: "/remote", fragment: "?invite=" + invite))
   }
 }
 

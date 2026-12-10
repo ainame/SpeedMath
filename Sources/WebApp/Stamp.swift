@@ -7,7 +7,7 @@ enum Stamp: String, CaseIterable {
   case usagi
   case sakura
 
-  var path: String { "stamps/\(rawValue).svg" }
+  var path: String { "/stamps/\(rawValue).svg" }
 
   var label: String {
     switch self {

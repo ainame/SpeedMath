@@ -7,7 +7,6 @@ import SessionLogic
 
 @View
 struct RemotePage {
-  @Environment(AppRoutes._routeSetEnvironmentKey) var routes
   @Environment(RemoteHub.self) var hub: RemoteHub
   @State var link: AppRemoteLink?
   @State var model = RemoteModel()
@@ -207,9 +206,7 @@ struct RemotePage {
           .onClick { link?.retry() }
       }
       div(.class("back")) {
-        if let routes {
-          AppRoutes.Link(to: routes.home()) { "もどる" }
-        }
+        RouterAnchor(to: AppRoute.home) { "もどる" }
       }
     }
   }

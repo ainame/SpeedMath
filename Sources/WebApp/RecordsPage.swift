@@ -8,7 +8,6 @@ import SessionLogic
 /// scrolls.
 @View
 struct RecordsPage {
-  @Environment(AppRoutes._routeSetEnvironmentKey) var routes
   @Environment(TodayRecords.self) var records: TodayRecords
 
   var body: some View {
@@ -25,9 +24,7 @@ struct RecordsPage {
       }
       p(.class("records-summary")) { summary }
       div(.class("back")) {
-        if let routes {
-          AppRoutes.Link(to: routes.home()) { "もどる" }
-        }
+        RouterAnchor(to: AppRoute.home) { "もどる" }
       }
     }
     .onAppear { records.refresh() }

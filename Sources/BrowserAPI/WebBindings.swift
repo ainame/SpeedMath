@@ -10,10 +10,8 @@ import JavaScriptKit
 
 @JSClass struct Location {
   @JSGetter var hash: String
-  @JSGetter var href: String
   @JSGetter var origin: String
   @JSGetter var pathname: String
-  @JSGetter var search: String
   @JSGetter(jsName: "protocol") var scheme: String
 }
 
@@ -80,7 +78,6 @@ import JavaScriptKit
 @JSClass(from: .global) struct URL {
   @JSFunction init(_ url: String, _ base: String) throws(JSException)
   @JSGetter var href: String
-  @JSSetter func setHash(_ value: String) throws(JSException)
   @JSSetter(jsName: "protocol") func setScheme(_ value: String) throws(JSException)
 }
 

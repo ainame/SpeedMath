@@ -110,18 +110,23 @@ public enum BrowserPage {
     return (try? search.get(name)) ?? nil
   }
 
-  /// Replaces the current history entry's hash without adding an entry or notifying the router.
-  public static func replaceHash(_ hash: String) {
-    guard let state = try? history.state, let pathname = try? location.pathname, let search = try? location.search
-    else { return }
-    try? history.replaceState(state, "", pathname + search + hash)
+  /// Replaces the current entry before the router starts, preserving its history state.
+  public static func replacePageURL(_ path: String) {
+    guard let state = try? history.state, let origin = try? location.origin else { return }
+    try? history.replaceState(state, "", origin + path)
   }
 
-  /// This page's URL with a different hash.
-  public static func url(withHash hash: String) -> String {
-    guard let href = try? location.href, let url = try? URL(href, href) else { return "" }
-    try? url.setHash(hash)
-    return (try? url.href) ?? ""
+  /// Opens existing hash bookmarks using the current path-based router.
+  public static func migrateLegacyHashRoute() {
+    let fragment = hash
+    guard (try? location.pathname) == "/", fragment.utf8.starts(with: "#/".utf8) else { return }
+    replacePageURL(String(decoding: fragment.utf8.dropFirst(), as: UTF8.self))
+  }
+
+  /// An absolute URL whose fragment stays in the browser.
+  public static func url(path: String, fragment: String) -> String {
+    guard let origin = try? location.origin else { return "" }
+    return origin + path + "#" + fragment
   }
 
   /// The tab was reloaded (not opened from another page or restored into a new tab).

@@ -33,7 +33,7 @@ Swift で書かれていて、WebAssembly としてブラウザで動きます�
 ## 開発
 
 - [ElementaryUI](https://github.com/elementary-swift/elementary-ui)
-- [elementary-router](https://github.com/ainame/elementary-router)（実験的なルーター、ハッシュルーティング）
+- ElementaryRouter（ElementaryUI に同梱の実験的なルーター）
 - [Vite](https://vite.dev/) + [vite-plugin-swift-wasm](https://github.com/elementary-swift/vite-plugin-swift-wasm)
 
 必要なもの: Swift 6.4 と同じバージョンの Swift SDK for WebAssembly、pnpm、（任意）wasm-opt

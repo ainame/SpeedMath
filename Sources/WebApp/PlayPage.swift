@@ -24,8 +24,7 @@ struct PlayPage {
 /// arrow keys still work on both sides. Records and stamps are always kept on this device.
 @View
 struct PlaySession {
-  @Environment(AppRoutes._routeSetEnvironmentKey) var routes
-  @Environment(AppRoutes._routerEnvironmentKey) var router
+  @Environment(#Key(\.router)) var router
 
   let deck: Deck
   let count: Int
@@ -70,8 +69,8 @@ struct PlaySession {
       case .playing:
         div(.class("progress")) {
           div(.class("progress-side")) {
-            if let routes, !hub.isPaired {
-              AppRoutes.Link(to: routes.home()) { "✕ やめる" }
+            if !hub.isPaired {
+              RouterAnchor(to: AppRoute.home) { "✕ やめる" }
             }
           }
           span(.class("progress-count")) { "\(play.index + 1) / \(cards.count)" }
@@ -139,8 +138,8 @@ struct PlaySession {
     Group {
       div(.class("progress")) {
         div(.class("progress-side")) {
-          if let routes, !hub.isPaired {
-            AppRoutes.Link(to: routes.home()) { "✕ やめる" }
+          if !hub.isPaired {
+            RouterAnchor(to: AppRoute.home) { "✕ やめる" }
           }
         }
       }
@@ -154,9 +153,7 @@ struct PlaySession {
   @ContentBuilder private var backLink: some View {
     if !hub.isPaired {
       div(.class("back")) {
-        if let routes {
-          AppRoutes.Link(to: routes.home()) { "カードを えらびなおす" }
-        }
+        RouterAnchor(to: AppRoute.home) { "カードを えらびなおす" }
       }
     }
   }
@@ -190,8 +187,7 @@ struct PlaySession {
 
   /// Back to the home screen, like the ✕ やめる button.
   private func quit() {
-    guard let routes, let router else { return }
-    try? router.navigate(to: routes.home())
+    router.push(AppRoute.home)
   }
 
   @discardableResult

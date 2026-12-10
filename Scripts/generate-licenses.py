@@ -16,9 +16,8 @@ def read(path: Path) -> str:
 components = [
     ("SpeedMath", "https://github.com/ainame/SpeedMath", "", "MIT-SpeedMath"),
     ("ElementaryUI", "https://github.com/elementary-swift/elementary-ui",
-     "Reactivity, BrowserInterop を含む", "Apache-2.0"),
+     "ElementaryRouter, Reactivity, BrowserInterop を含む", "Apache-2.0"),
     ("Elementary", "https://github.com/elementary-swift/elementary", "", "Apache-2.0"),
-    ("elementary-router", "https://github.com/ainame/elementary-router", "", "MIT-router"),
     ("JavaScriptKit", "https://github.com/swiftwasm/JavaScriptKit", "", "MIT-JavaScriptKit"),
     ("Swift Collections", "https://github.com/apple/swift-collections",
      "BasicContainers", "Apache-2.0-RLE"),
@@ -31,7 +30,6 @@ components = [
 
 licenses = {
     "MIT-SpeedMath": ("MIT License — SpeedMath", read(root / "LICENSE")),
-    "MIT-router": ("MIT License — elementary-router", read(checkouts / "elementary-router" / "LICENSE")),
     "MIT-JavaScriptKit": ("MIT License — JavaScriptKit", read(checkouts / "JavaScriptKit" / "LICENSE")),
     "MIT-qrcode": ("MIT License — QRCode Generator", read(root / "Licenses" / "qrcode-generator.txt")),
     "MIT-wasi-shim": ("MIT License — browser_wasi_shim",

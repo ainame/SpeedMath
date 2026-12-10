@@ -1,13 +1,18 @@
 import BrowserAPI
+import ElementaryRouter
 import ElementaryUI
 import RemoteProtocol
+import SessionLogic
 
 @main
 struct App {
   static func main() {
     BrowserPage.installAppGuards()
     // Before the router reads the URL: take a QR invite out of it and restore a reloaded Presenter.
-    BrowserRemoteEnvironment.start()
+    BrowserRemoteEnvironment.start {
+      Router.shared.replace(AppRoute.remote)
+    }
+    BrowserPage.migrateLegacyHashRoute()
     let app = Application(AppRoot())
     app.mount(in: .body)
   }
@@ -22,11 +27,30 @@ struct AppRoot {
   @State var hub = RemoteHub()
 
   var body: some View {
-    AppRoutes.RouterView()
-      .environment(settings)
-      .environment(stampBook)
-      .environment(records)
-      .environment(hub)
-      .onAppear { hub.start(settings: settings) }
+    AppShell {
+      RouteReader(AppRoute.self) { route in
+        switch route {
+        case .home: HomePage()
+        case .play(let deck):
+          if let deck = Deck(rawValue: deck) {
+            QueryReader(PlayQuery.self) { query in
+              PlayPage(deck: deck, count: query.count, showTimer: query.timer.value, includeZero: query.zero.value)
+            }
+          } else {
+            NotFoundPage()
+          }
+        case .remote: RemotePage()
+        case .stamps: StampsPage()
+        case .records: RecordsPage()
+        }
+      } notFound: {
+        NotFoundPage()
+      }
+    }
+    .environment(settings)
+    .environment(stampBook)
+    .environment(records)
+    .environment(hub)
+    .onAppear { hub.start(settings: settings) }
   }
 }
