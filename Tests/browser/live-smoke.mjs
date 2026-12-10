@@ -8,17 +8,23 @@ const browser = await chromium.launch();
 const input = process.argv.includes("--redeploy") ? createInterface({ input: process.stdin }) : null;
 try {
   const presenter = await browser.newPage(), remote = await browser.newPage();
-  await presenter.goto(base + "/#/");
+  await presenter.goto(base + "/");
   await presenter.locator(".header-remote").getByRole("button", { name: "リモコン" }).click();
   await presenter.locator(".pair-code").waitFor();
   const code = await presenter.locator(".pair-code").textContent();
-  await remote.goto(base + "/#/remote");
+  await remote.goto(base + "/remote");
   await remote.getByRole("textbox", { name: "コード" }).fill(code);
   await remote.getByRole("button", { name: "コードで つなぐ" }).click();
   await presenter.getByRole("button", { name: "つなぐ", exact: true }).click();
   await remote.getByRole("button", { name: "スタート！" }).waitFor();
   // A three-card game, changed in place so the pairing stays; the parent starts it.
-  await presenter.evaluate(() => { location.hash = "#/play/add?count=3"; });
+  await presenter.evaluate(() => {
+    const link = document.createElement("a");
+    link.href = "/play/add?count=3";
+    document.body.append(link);
+    link.click();
+    link.remove();
+  });
   await remote.getByRole("button", { name: "はじめる" }).click();
   await remote.getByText("1 / 3", { exact: true }).waitFor();
   if (input) {
