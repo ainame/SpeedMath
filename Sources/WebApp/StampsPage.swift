@@ -7,7 +7,6 @@ import SessionLogic
 /// Today's stamp card: six slots filled in the order the stamps were collected.
 @View
 struct StampsPage {
-  @Environment(AppRoutes._routeSetEnvironmentKey) var routes
   @Environment(StampBook.self) var stampBook: StampBook
 
   var body: some View {
@@ -20,9 +19,7 @@ struct StampsPage {
       }
       p(.class("stamp-card-message")) { message }
       div(.class("back")) {
-        if let routes {
-          AppRoutes.Link(to: routes.home()) { "もどる" }
-        }
+        RouterAnchor(to: AppRoute.home) { "もどる" }
       }
     }
     .onAppear { stampBook.refresh() }

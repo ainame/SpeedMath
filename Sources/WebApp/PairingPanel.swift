@@ -10,7 +10,6 @@ import SessionLogic
 /// offers to end the pairing.
 @View
 struct RemotePanel {
-  @Environment(AppRoutes._routeSetEnvironmentKey) var routes
   let hub: RemoteHub
 
   var body: some View {
@@ -23,13 +22,13 @@ struct RemotePanel {
             .onClick { hub.togglePanel() }
         }
         div(.class("pair-content")) { content(model) }
-        if !model.paired, model.request == nil, let routes {
+        if !model.paired, model.request == nil {
           div(.class("pair-fallback")) {
             div(.class("pair-fallback-copy")) {
               p(.class("pair-fallback-title")) { "この スマホを リモコンにする" }
               p { "QRが よめないときは、こどもの がめんの コードで つなげるよ。" }
             }
-            AppRoutes.Link(to: routes.remote()) { "コードを いれる" }
+            RouterAnchor(to: AppRoute.remote) { "コードを いれる" }
           }
         }
       }

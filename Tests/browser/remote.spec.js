@@ -4,7 +4,7 @@ import { PNG } from "pngjs";
 
 // Pairing starts from the child's home screen (the header's リモコン button).
 async function presenter(page) {
-  await page.goto("/#/");
+  await page.goto("/");
   await page.locator(".header-remote").getByRole("button", { name: "リモコン" }).click();
   await expect(page.locator(".pair-qr")).toBeVisible();
 }
@@ -12,13 +12,13 @@ async function presenter(page) {
 async function decodeQR(page) {
   const png = PNG.sync.read(await page.locator(".pair-qr").screenshot());
   const decoded = jsQR(new Uint8ClampedArray(png.data), png.width, png.height);
-  expect(decoded?.data).toContain("/#/remote?invite=");
+  expect(decoded?.data).toContain("/remote#?invite=");
   return decoded.data;
 }
 
 async function codeJoin(page, remote) {
   const code = await page.locator(".pair-code").textContent();
-  await remote.goto("/#/");
+  await remote.goto("/");
   await expect(remote.getByRole("link", { name: "コードを いれる" })).toHaveCount(0);
   await remote.getByRole("button", { name: "リモコン", exact: true }).click();
   await remote.getByRole("link", { name: "コードを いれる" }).click();
@@ -44,9 +44,19 @@ async function expectPaired(page, remote) {
   await expect(remote.getByRole("button", { name: "スタート！" })).toBeEnabled();
 }
 
+async function navigateInApp(page, path) {
+  await page.evaluate(path => {
+    const link = document.createElement("a");
+    link.href = path;
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }, path);
+}
+
 // A three-card game for short tests: the child's own URL, changed in place so the pairing stays.
 async function shortGame(page, remote) {
-  await page.evaluate(() => { location.hash = "#/play/add?count=3"; });
+  await navigateInApp(page, "/play/add?count=3");
   await expect(remote.getByRole("button", { name: "はじめる" })).toBeEnabled();
 }
 
@@ -58,7 +68,7 @@ test("the pairing panel reserves space while loading its QR code", async ({ page
     await requestGate;
     await route.continue();
   });
-  await page.goto("/#/");
+  await page.goto("/");
   await page.locator(".header-remote").getByRole("button", { name: "リモコン" }).click();
   const panel = page.locator(".pair-panel");
   const close = panel.getByRole("button", { name: "とじる" });
@@ -98,6 +108,11 @@ test("the parent chooses, starts, plays and picks what comes next; one record an
     await codeJoin(page, remote);
     await approve(page, remote);
     expect(dropped).toBe(0);
+    for (const [width, height] of [[812, 375], [667, 320], [375, 812], [1280, 800]]) {
+      await remote.setViewportSize({ width, height });
+      await expect(remote.getByRole("button", { name: "スタート！" })).toBeInViewport();
+      expect(await remote.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+    }
 
     // Settings chosen on the Remote show on the child's locked home screen.
     await remote.locator(".remote-deck", { hasText: "くりさがり なし" }).click();
@@ -151,10 +166,11 @@ test("the parent chooses, starts, plays and picks what comes next; one record an
     await expect(page.getByText("1. カードを えらぼう")).toBeVisible();
     await expect(page.locator(".header-remote")).toHaveText("リモコン ✓");
 
-    await page.goto("/#/records");
+    await page.goto("/records");
     await expect(page.locator(".record-row")).toHaveCount(1);
-    await page.goto("/#/stamps");
+    await page.goto("/stamps");
     await expect(page.locator(".stamp-slot-image")).toHaveCount(1);
+    await expect.poll(() => page.locator(".stamp-slot-image").evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
   } finally { await remoteContext.close(); }
 });
 
@@ -165,7 +181,7 @@ test("decode the displayed QR, strip invite, reload the Presenter mid-game, and 
     await presenter(page);
     await remote.goto(await decodeQR(page));
     await expectPaired(page, remote);
-    await expect(remote).toHaveURL(/#\/remote$/);
+    await expect(remote).toHaveURL(/\/remote$/);
     await shortGame(page, remote);
     await remote.getByRole("button", { name: "はじめる" }).click();
     await remote.getByRole("button", { name: "つぎ" }).click();
@@ -191,20 +207,20 @@ test("a QR scanned into an already open Remote tab joins without reloading", asy
     await presenter(page);
     const link = new URL(await decodeQR(page));
     // The Remote tab is open on the code form with a half-typed code, as when iOS reuses a tab.
-    await remote.goto("/#/remote");
+    await remote.goto("/remote");
     await remote.getByRole("textbox", { name: "コード" }).fill("ABCD");
     await remote.evaluate(() => { window.sameDocument = true; });
     await remote.evaluate(hash => { location.hash = hash; }, link.hash);
     await expectPaired(page, remote);
     expect(await remote.evaluate(() => window.sameDocument)).toBe(true);
-    await expect(remote).toHaveURL(/#\/remote$/);
+    await expect(remote).toHaveURL(/\/remote$/);
 
     // Unpair, then pair again from another screen of the Remote's app with a fresh code.
     await page.locator(".header-remote").getByRole("button", { name: "リモコン ✓" }).click();
     await page.getByRole("button", { name: "リモコンを はずす" }).click();
     await page.getByRole("button", { name: "コードを だす" }).click();
     const link2 = new URL(await decodeQR(page));
-    await remote.evaluate(() => { location.hash = "#/"; });
+    await remote.getByRole("link", { name: "スピードけいさん" }).click();
     await expect(remote.getByText("1. カードを えらぼう")).toBeVisible();
     await remote.evaluate(hash => { location.hash = hash; }, link2.hash);
     await expectPaired(page, remote);
@@ -229,13 +245,14 @@ test("closing the QR panel prevents pairing with the old scan", async ({ page, b
     expect(fresh).not.toBe(stale);
     await remote.goto(fresh);
     await expectPaired(page, remote);
+    await expect(remote).toHaveURL(/\/remote$/);
   } finally { await context.close(); }
 });
 
 for (const [width, height] of [[812, 375], [667, 320], [375, 812], [1280, 800]]) {
   test(`local play, safe area and layout at ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/#/play/sub?count=3&timer=false");
+    await page.goto("/play/sub?count=3&timer=false");
     await page.evaluate(() => {
       for (const [side, value] of Object.entries({ top: 10, bottom: 20, left: 28, right: 28 })) {
         document.documentElement.style.setProperty("--safe-" + side, value + "px");
@@ -273,7 +290,7 @@ for (const [width, height] of [[812, 375], [667, 320], [375, 812], [1280, 800]])
 test("the countdown blocks card input and the play clock starts at zero", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
-  await page.goto("/#/play/add?count=3");
+  await page.goto("/play/add?count=3");
   await page.getByRole("button", { name: "はじめる" }).click();
   const number = page.locator(".countdown-number");
   const clock = page.locator(".progress .clock");
@@ -299,7 +316,7 @@ test("the countdown blocks card input and the play clock starts at zero", async 
 
 test("quitting the countdown leaves the next game ready", async ({ page }) => {
   await page.clock.install();
-  await page.goto("/#/play/add?count=3");
+  await page.goto("/play/add?count=3");
   const start = page.getByRole("button", { name: "はじめる" });
   await start.click();
   await expect(page.locator(".countdown-number")).toHaveText("3");
@@ -318,29 +335,64 @@ test("solo play tolerates blocked storage and clears records on the next day", a
   const page = await context.newPage();
   try {
     await page.clock.install({ time: new Date(2026, 10, 14, 23, 59, 50) });
-    await page.goto("/#/play/add?count=1");
+    await page.goto("/play/add?count=1");
     await page.getByRole("button", { name: "はじめる" }).click();
     await page.clock.runFor(3_000);
     await expect(page.locator(".progress-count")).toHaveText("1 / 1");
     await page.keyboard.press("ArrowRight");
     await page.getByText("おわり！", { exact: true }).waitFor();
-    await page.goto("/#/records");
+    await page.goto("/records");
     await expect(page.locator(".record-row")).toHaveCount(1);
     await page.clock.setSystemTime(new Date(2026, 10, 15, 0, 0, 10));
-    await page.goto("/#/stamps");
+    await page.goto("/stamps");
     await expect(page.locator(".stamp-slot-image")).toHaveCount(0);
-    await page.goto("/#/records");
+    await page.goto("/records");
     await expect(page.locator(".record-row")).toHaveCount(0);
     const blocked = await context.newPage();
     await blocked.clock.install();
     await blocked.addInitScript(() => {
       Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } });
     });
-    await blocked.goto("/#/play/add?count=1");
+    await blocked.goto("/play/add?count=1");
     await blocked.getByRole("button", { name: "はじめる" }).click();
     await blocked.clock.runFor(3_000);
     await expect(blocked.locator(".progress-count")).toHaveText("1 / 1");
     await blocked.keyboard.press("ArrowRight");
     await expect(blocked.getByText("おわり！", { exact: true })).toBeVisible();
   } finally { await context.close(); }
+});
+
+test("browser history and static license page", async ({ page }) => {
+  await page.goto("/play/sub?count=3&timer=false");
+  await expect(page.getByRole("button", { name: "はじめる" })).toBeVisible();
+  await expect(page).toHaveURL(/\/play\/sub\?count=3&timer=false$/);
+  await page.getByRole("link", { name: "カードを えらびなおす" }).click();
+  await expect(page.getByRole("link", { name: "スタート！" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "はじめる" })).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(page.locator(".progress-count")).toHaveText("1 / 3");
+  await expect(page.locator(".progress .clock")).toHaveCount(0);
+  await page.goForward();
+  await page.getByRole("link", { name: "ライセンス" }).click();
+  await expect(page).toHaveURL(/\/licenses(?:\.html)?$/);
+  await expect(page.getByRole("heading", { name: "ライセンス", exact: true })).toBeVisible();
+});
+
+test("home links open records, stamps and play, and unknown routes return home", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "きろく" }).click();
+  await expect(page).toHaveURL(/\/records$/);
+  await page.getByRole("link", { name: "もどる" }).click();
+  await page.getByRole("link", { name: /スタンプ/ }).click();
+  await expect(page).toHaveURL(/\/stamps$/);
+  await page.getByRole("link", { name: "もどる" }).click();
+  await page.getByRole("link", { name: "スタート！" }).click();
+  await expect(page.getByRole("button", { name: "はじめる" })).toBeVisible();
+  for (const path of ["/missing", "/play/missing"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "ページが みつかりません" })).toBeVisible();
+    await page.getByRole("link", { name: "トップへ もどる" }).click();
+    await expect(page.getByRole("link", { name: "スタート！" })).toBeVisible();
+  }
 });

@@ -17,7 +17,7 @@ flowchart LR
     app1["WebApp.wasm<br/>(Embedded Swift)"]
   end
   subgraph parent["Parent's phone (Remote)"]
-    app2["WebApp.wasm<br/>(same app, /#/remote)"]
+    app2["WebApp.wasm<br/>(same app, /remote)"]
   end
   subgraph cf["Cloudflare"]
     assets["Static assets<br/>(index.html, Wasm, stamps)"]
@@ -74,11 +74,12 @@ flowchart LR
 ## The app
 
 - `App.swift`: `AppRoot` owns app-wide state above the router: `PlaySettings`, `StampBook`,
-  `TodayRecords` and `RemoteHub`. `RemoteLink.startup()` runs before the first render to take a QR
-  invite out of the URL and restore a reloaded Presenter.
-- `AppRoutes.swift`: hash routes `/`, `/play/:deck?count&timer&zero`, `/remote`, `/stamps`,
-  `/records`. Hash mode is deliberate: QR invites travel in the fragment (`#/remote?invite=…`),
-  which browsers never send to the server, and the app needs no link-interception script.
+  `TodayRecords` and `RemoteHub`. `BrowserRemoteEnvironment.start()` runs before the first render to take a QR
+  invite out of the URL and restore a reloaded Presenter. When mounted, `AppRoot` listens for
+  same-document invites and navigates with the router from its environment.
+- `AppRoutes.swift`: typed browser-history routes `/`, `/play/:deck?count&timer&zero`,
+  `/remote`, `/stamps`, and `/records`. The Worker serves the app on direct navigation.
+  QR credentials stay in the fragment (`/remote#?invite=…`).
 - `AppShell.swift`: header (home-screen-only リモコン button / 「リモコン ✓」 indicator) and the
   pairing panel overlay.
 - One file per screen: `HomePage`, `PlayPage` (ready → playing → finished), `StampsPage`,
@@ -97,7 +98,7 @@ adds one record and awards one stamp.
 - **Presenter** (child's device) is the source of truth: it shuffles, keeps the timer, decides
   every state change, and stores records and stamps. `RemoteHub` owns its `RemoteLink` for the
   whole app, so pairing survives moving between screens.
-- **Remote** (parent's phone, `/#/remote`) mirrors the Presenter's screen and sends commands.
+- **Remote** (parent's phone, `/remote`) mirrors the Presenter's screen and sends commands.
   It shows answers; the Presenter never renders them.
 - While paired, navigation (choosing cards and options, スタート, はじめる, もういちど,
   えらびなおす, やめる) belongs to the parent and is hidden or locked on the child's screen.
@@ -119,7 +120,7 @@ sequenceDiagram
   P->>S: invite
   S->>C: reserve(hash(code), id, generation)
   S-->>P: { code, QR key, generation }
-  Note over P: shows QR (#/remote?invite=id.generation.key)<br/>and the typed code XXXX-XXXX-XXXX
+  Note over P: shows QR (/remote#?invite=id.generation.key)<br/>and the typed code XXXX-XXXX-XXXX
   alt QR scanned
     R->>S: WSS joinQR
     S-->>P: pending { qrGeneration }

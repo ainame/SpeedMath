@@ -100,28 +100,25 @@ public enum BrowserPage {
   public static var isHidden: Bool { (try? document.visibilityState) == "hidden" }
   public static var hash: String { (try? location.hash) ?? "" }
 
-  /// A query value from a hash route such as `#/remote?invite=…`, decoded like `URLSearchParams`.
-  public static func hashQuery(route: String, name: String) -> String? {
-    let prefix = route + "?"
+  /// A query value from a fragment such as `#?invite=…`, decoded like `URLSearchParams`.
+  public static func hashQuery(name: String) -> String? {
     let hash = self.hash
-    guard hash.utf8.starts(with: prefix.utf8),
-      let search = try? URLSearchParams(String(decoding: hash.utf8.dropFirst(prefix.utf8.count), as: UTF8.self))
+    guard hash.utf8.starts(with: "#?".utf8),
+      let search = try? URLSearchParams(String(decoding: hash.utf8.dropFirst(2), as: UTF8.self))
     else { return nil }
     return (try? search.get(name)) ?? nil
   }
 
-  /// Replaces the current history entry's hash without adding an entry or notifying the router.
-  public static func replaceHash(_ hash: String) {
-    guard let state = try? history.state, let pathname = try? location.pathname, let search = try? location.search
-    else { return }
-    try? history.replaceState(state, "", pathname + search + hash)
+  /// Replaces the current entry before the router starts, preserving its history state.
+  public static func replacePageURL(_ path: String) {
+    guard let state = try? history.state, let origin = try? location.origin else { return }
+    try? history.replaceState(state, "", origin + path)
   }
 
-  /// This page's URL with a different hash.
-  public static func url(withHash hash: String) -> String {
-    guard let href = try? location.href, let url = try? URL(href, href) else { return "" }
-    try? url.setHash(hash)
-    return (try? url.href) ?? ""
+  /// An absolute URL whose fragment stays in the browser.
+  public static func url(path: String, fragment: String) -> String {
+    guard let origin = try? location.origin else { return "" }
+    return origin + path + "#" + fragment
   }
 
   /// The tab was reloaded (not opened from another page or restored into a new tab).

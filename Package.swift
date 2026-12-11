@@ -5,9 +5,9 @@ let package = Package(
   name: "SpeedMath",
   platforms: [.macOS(.v26)],
   dependencies: [
-    .package(url: "https://github.com/elementary-swift/elementary-ui.git", from: "0.9.1"),
-    .package(url: "https://github.com/ainame/elementary-router.git", branch: "main"),
-    .package(url: "https://github.com/swiftwasm/JavaScriptKit.git", from: "0.62.0"),
+    .package(
+      url: "https://github.com/elementary-swift/elementary-ui.git", exact: "0.10.0", traits: ["ExperimentalRouter"]),
+    .package(url: "https://github.com/swiftwasm/JavaScriptKit.git", .upToNextMinor(from: "0.65.0")),
   ],
   targets: [
     .target(name: "ProtocolModels"),
@@ -39,7 +39,7 @@ let package = Package(
         "RemoteClient",
         "BrowserAPI",
         .product(name: "ElementaryUI", package: "elementary-ui"),
-        .product(name: "ElementaryRouter", package: "elementary-router"),
+        .product(name: "ElementaryRouter", package: "elementary-ui"),
       ],
       swiftSettings: [
         .swiftLanguageMode(.v5)

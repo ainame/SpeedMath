@@ -6,8 +6,8 @@ How the pieces fit together (app, remote control protocol, Worker and Durable Ob
 
 ## Stack
 
-- [ElementaryUI](https://github.com/elementary-swift/elementary-ui) 0.9.x for views and reactivity (`@View`, `@State`, `@Environment`, `@Reactive` from `Reactivity`).
-- [elementary-router](https://github.com/ainame/elementary-router) (`main` branch, pinned in `Package.resolved`) for typed routes via `@Routes`.
+- [ElementaryUI](https://github.com/elementary-swift/elementary-ui) 0.10.0 for views and reactivity (`@View`, `@State`, `@Environment`, `@Reactive` from `Reactivity`).
+- ElementaryUI’s built-in ElementaryRouter (`ExperimentalRouter` trait) for typed routes via `@Route`.
 - JavaScriptKit for the browser APIs ElementaryUI does not expose, through typed BridgeJS bindings (`@JSClass`, `@JSFunction`, `@JSGetter`; the `BridgeJS` build plugin on `Sources/BrowserAPI`).
 - Vite + `@elementary-swift/vite-plugin-swift-wasm` + `@cloudflare/vite-plugin`, driven by the Cloudflare CLI (`cf`, config in `cloudflare.config.ts`). Builds use the Embedded Swift SDK (`useEmbeddedSDK: true`); `pnpm run dev` uses the regular Wasm SDK.
 - Cloudflare Workers (static assets + `/api/*`) with SQLite-backed Durable Objects for the remote control.
@@ -15,11 +15,11 @@ How the pieces fit together (app, remote control protocol, Worker and Durable Ob
 
 ## Layout
 
-- `Sources/WebApp/App.swift`: entry point. `AppRoot` owns app-wide state (`PlaySettings`, `StampBook`, `TodayRecords`, `RemoteHub`) above `AppRoutes.RouterView()` and passes it through `.environment`.
-- `AppRoutes.swift`: the route tree (`/`, `/play/:deck`, `/remote`, `/stamps`, `/records`, fallbacks).
+- `Sources/WebApp/App.swift`: entry point. `AppRoot` owns app-wide state (`PlaySettings`, `StampBook`, `TodayRecords`, `RemoteHub`) above `RouteReader` and passes it through `.environment`.
+- `AppRoutes.swift`: the typed routes (`/`, `/play/:deck`, `/remote`, `/stamps`, `/records`, fallbacks).
 - `AppShell.swift`: the layout around every route: the title header, the home-screen-only リモコン button / 「リモコン ✓」 indicator, and the pairing panel.
 - One file per screen: `HomePage.swift` (with `DeckButton`, `Chip`), `PlayPage.swift` (play session and finished screen), `StampsPage.swift`, `RecordsPage.swift`, `NotFoundPage.swift`. `ClockViews.swift`: `LiveTimer`, `ClockDisplay`, `ClockGlyph`.
-- `Sources/SessionLogic/Deck.swift`: the four 計算カード decks and their exact card ranges (`Sources/WebApp/Deck.swift` adds view helpers). `Stamp.swift`: reward stamps.
+- `Sources/SessionLogic/Deck.swift`: the four 計算カード decks and their exact card ranges. `Stamp.swift`: reward stamps.
 - `StampBook.swift`, `TodayRecords.swift`: today's stamps and records, reset at local midnight. `DailyStorage.swift` is their localStorage codec (typed `loadStamps`/`saveRecords`…; the app's only other JSON code besides `RemoteWire`).
 - `RemoteHub.swift`: the child's side of the remote control for the whole app. It owns the Presenter `RemoteLink`, a `CommandLedger` (`Sources/SessionLogic`) that orders every state change and answers resent commands once, and carries out `RemoteCommandPolicy` (also in `SessionLogic`), which decides what each Remote command means on the current screen. While paired, navigation (choosing, スタート, はじめる, もういちど, えらびなおす, やめる) is the parent's; card taps work on both sides; records and stamps stay on the child's device.
 - `Sources/RemoteClient`: the remote-control client logic, free of JavaScriptKit so it runs in `swift test`. `RemoteLink` (both roles: connection, reconnect, pairing, ordered sync, command resend) is generic over a `RemoteEnvironment` (sockets, HTTP, timers, page events, storage, clock); `InviteInbox` carries a QR invite or a restored Presenter from start-up. `Sources/RemoteProtocol/BrowserRemoteEnvironment.swift` is the browser implementation (`AppRemoteLink` in the app). `PairingPanel.swift` is the child's pairing panel; `RemotePage.swift` the Remote's screens (home, ready, playing, finished).
@@ -41,7 +41,7 @@ How the pieces fit together (app, remote control protocol, Worker and Durable Ob
 - Write app logic in Swift. JavaScript is only for injecting third-party JS libraries and for the Worker, which stays in JS by decision 0001. Bind new browser APIs in `WebBindings.swift` with BridgeJS: every member is `throws(JSException)`, so a JS exception becomes a Swift error instead of trapping the Wasm (a raw JavaScriptKit call that throws traps). A `@JSClass` with a constructor needs `from: .global`, or BridgeJS expects it in `getImports()`; check `Imports` in the generated `bridge-js.d.ts`. Pass Swift callbacks as `JSTypedClosure` and `release()` them when unregistered.
 - Do not depend on ElementaryUI internals such as `BrowserInterop`. Only `BrowserAPI` and the two JSON codecs import JavaScriptKit. For raw JavaScriptKit calls in Embedded Swift pass arguments as `[JSValue]`; read a JS field named `hash` with `object["hash"]` (it clashes with `Hashable`). Timers use JavaScriptKit's `JSTimer` (wrapped by `Timeout` / `RepeatingTimer`), dates its `JSDate`.
 - Global keyboard and timers use a `BrowserListener` kept in `@State`, started in `onAppear` and detached in `onDisappear`. Never create one inside `body`: ElementaryUI replaces a re-rendered view's `onDisappear` closure, so a listener made in `body` is released on the first update (its timer stops and its key listener is never removed). Use `ElementaryUI`'s `.id(...)` when a view must restart with new parameters (see `PlayPage` keying `PlaySession`). Inside a result builder, loop over small `@View` structs rather than buttons with modifiers (type inference fails otherwise).
-- Routing uses `@Routes(mode: .hash)` on purpose: QR invites travel in the fragment (`#/remote?invite=…`), which never reaches the server, and hash mode needs no link-interception script.
+- Routing uses browser history with the Worker’s SPA fallback. QR invite credentials still travel in the fragment (`/remote#?invite=…`) and are stripped before joining.
 - Card data is fixed, not randomly generated: decks enumerate the standard 算数セット card ranges and are shuffled per session. "0 problems" means an operand or the answer is 0.
 - localStorage access goes through `DailyStorage` and `BrowserPage.localValue` / `setLocalValue`, so private mode or blocked storage loads as empty instead of crashing the app.
 - Changing the wire format: update `Wire.swift`/`Validation.swift`, `RemoteWire.swift`, `worker/protocol.js` and the exports in `Sources/Worker/Exports.swift` (and `Scripts/build-worker-wasm.sh`) together, and bump `WireRules.protocolVersion` when old clients cannot understand the new messages.
